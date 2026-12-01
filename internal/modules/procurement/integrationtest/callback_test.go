@@ -51,7 +51,7 @@ func TestUpstreamPartialDeliveryDoesNotFinishOrderOrOverwriteNewerCards(t *testi
 	assertState(constants.OrderStatusPartiallyDelivered, constants.ProcurementStatusAccepted, "a\nb")
 	deliver("delivered", "a\nb\nc", 3)
 	deliver(constants.OrderStatusPartiallyDelivered, "a\nb", 2)
-	assertState(constants.OrderStatusDelivered, constants.ProcurementStatusFulfilled, "a\nb\nc")
+	assertState(constants.OrderStatusCompleted, constants.ProcurementStatusFulfilled, "a\nb\nc")
 }
 
 type procurementCallbackStatusFixture struct {

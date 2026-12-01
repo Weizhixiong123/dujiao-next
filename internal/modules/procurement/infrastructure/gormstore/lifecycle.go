@@ -97,6 +97,9 @@ func (l *Lifecycle) DeliverUpstreamOrder(orderID uint, fulfillment *procurementc
 			return false, nil
 		}
 		orderStatus, fulfillmentStatus = constants.OrderStatusPartiallyDelivered, constants.FulfillmentStatusPending
+	} else if fulfillment != nil && supplierCardCount(fulfillment.DeliveryData) > 0 {
+		// 供货商卡密全部到齐即等同本地自动发卡，直接完成订单，无需管理员再手动标记完成。
+		orderStatus = constants.OrderStatusCompleted
 	}
 	err := l.db.Transaction(func(tx *gorm.DB) error {
 		// 先锁订单再复核状态（与退款的加锁顺序一致）：退款先提交时不能再交付，也不能覆盖退款状态。
