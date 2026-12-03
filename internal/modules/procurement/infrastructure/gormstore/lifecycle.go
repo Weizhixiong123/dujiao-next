@@ -11,6 +11,7 @@ import (
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	"github.com/dujiao-next/internal/queue"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/money"
 	"github.com/dujiao-next/internal/telegramidentity"
 
 	"github.com/hibiken/asynq"
@@ -88,7 +89,7 @@ func (s *Store) NewLifecycle(
 	return NewLifecycle(s.db, queueClient, settings, defaultEmailConfig)
 }
 
-func (l *Lifecycle) DeliverUpstreamOrder(orderID uint, fulfillment *procurementcontract.Fulfillment, now time.Time) (bool, error) {
+func (l *Lifecycle) DeliverUpstreamOrder(orderID uint, fulfillment *procurementcontract.Fulfillment, actualCost *money.Amount, now time.Time) (bool, error) {
 	delivered := false
 	partial := fulfillment != nil && fulfillment.Status == constants.OrderStatusPartiallyDelivered
 	orderStatus, fulfillmentStatus := constants.OrderStatusDelivered, constants.FulfillmentStatusDelivered
@@ -158,6 +159,21 @@ func (l *Lifecycle) DeliverUpstreamOrder(orderID uint, fulfillment *procurementc
 				}
 			} else if partial {
 				return nil
+
+			}
+		}
+		if !partial && actualCost != nil {
+			// A procurement charges the full single-item local order. Keep
+			// its exact total, including when the cost per unit has a remainder.
+			items := tx.Table("order_items")
+			itemCount := tx.Table("order_items").Select("COUNT(*)").
+				Where("order_id = ? AND deleted_at IS NULL", orderID)
+			manualFulfillment := tx.Model(&lifecycleFulfillmentRecord{}).Select("1").
+				Where("order_id = ? AND type <> ?", orderID, constants.FulfillmentTypeUpstream)
+			if err := items.Where("order_id = ? AND deleted_at IS NULL AND fulfillment_type = ? AND actual_cost_amount IS NULL", orderID, constants.FulfillmentTypeUpstream).
+				Where("(?) = 1", itemCount).Where("NOT EXISTS (?)", manualFulfillment).
+				UpdateColumn("actual_cost_amount", *actualCost).Error; err != nil {
+				return err
 			}
 		}
 		delivered = true

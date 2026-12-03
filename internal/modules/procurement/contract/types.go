@@ -6,6 +6,7 @@ import (
 
 	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/shopspring/decimal"
 )
 
 type ListFilter struct {
@@ -44,6 +45,7 @@ type CreateOrderResult struct {
 	Status       string
 	Amount       string
 	Currency     string
+	ExchangeRate decimal.Decimal
 	ErrorCode    string
 	ErrorMessage string
 	Fulfillment  *Fulfillment

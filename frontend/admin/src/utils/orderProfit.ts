@@ -19,7 +19,9 @@ export const itemRevenueAmount = (item: AdminOrderItem) =>
   toNumber(item.total_price) - toNumber(item.coupon_discount_amount)
 
 export const itemCostAmount = (item: AdminOrderItem) =>
-  toNumber(item.cost_price) * (item.quantity || 1)
+  item.actual_cost_amount == null
+    ? toNumber(item.cost_price) * (item.quantity || 1)
+    : toNumber(item.actual_cost_amount)
 
 // 按权重把 totalCents 分给各项，最后一个有权重的项吃掉尾差；权重全为 0 时平均分。
 const distributeCents = (totalCents: number, weights: number[]) => {

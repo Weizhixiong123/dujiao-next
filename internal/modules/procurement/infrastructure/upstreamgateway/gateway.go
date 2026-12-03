@@ -75,7 +75,7 @@ func (s *session) CreateOrder(ctx context.Context, request procurementcontract.C
 	}
 	return &procurementcontract.CreateOrderResult{
 		OK: result.OK, OrderID: result.OrderID, OrderNo: result.OrderNo,
-		Status: result.Status, Amount: result.Amount, Currency: result.Currency,
+		Status: result.Status, Amount: result.Amount, Currency: result.Currency, ExchangeRate: s.connection.ExchangeRate,
 		ErrorCode: result.ErrorCode, ErrorMessage: result.ErrorMessage,
 		Fulfillment: fromUpstreamFulfillment(result.Fulfillment),
 	}, nil

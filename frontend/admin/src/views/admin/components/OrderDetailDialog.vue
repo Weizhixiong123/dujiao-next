@@ -911,7 +911,8 @@ watch(
                   </div>
                   <div class="space-y-1 text-left md:text-right">
                     <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                    <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
+                    <div v-if="item.actual_cost_amount != null">{{ t('admin.orders.actualCostAmount') }}：{{ formatMoney(item.actual_cost_amount, selectedOrder.currency) }}</div>
+                    <div v-else>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
                     <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
                     <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
                       {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}
@@ -1008,7 +1009,8 @@ watch(
                       </div>
                       <div class="space-y-1 text-left md:text-right">
                         <div>{{ t('orderDetail.unitPriceLabel') }}：{{ formatMoney(item.original_unit_price, selectedOrder.currency) }}</div>
-                        <div>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
+                        <div v-if="item.actual_cost_amount != null">{{ t('admin.orders.actualCostAmount') }}：{{ formatMoney(item.actual_cost_amount, selectedOrder.currency) }}</div>
+                        <div v-else>{{ t('admin.orders.costPrice') }}：{{ formatMoney(item.cost_price, selectedOrder.currency) }}</div>
                         <div>{{ t('orderDetail.totalPriceLabel') }}：{{ formatMoney(item.original_total_price, selectedOrder.currency) }}</div>
                         <div v-if="hasPositiveAmount(item.coupon_discount_amount)">
                           {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(item.coupon_discount_amount, selectedOrder.currency) }}

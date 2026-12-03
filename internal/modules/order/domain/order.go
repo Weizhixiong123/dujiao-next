@@ -59,6 +59,7 @@ func (Order) TableName() string {
 func (o *Order) StripCostPrice() {
 	for i := range o.Items {
 		o.Items[i].CostPrice = money.Amount{}
+		o.Items[i].ActualCostAmount = nil
 	}
 	for i := range o.Children {
 		o.Children[i].StripCostPrice()

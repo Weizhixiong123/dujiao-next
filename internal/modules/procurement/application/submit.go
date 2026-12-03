@@ -140,11 +140,12 @@ func (s *Service) SubmitToUpstream(procurementOrderID uint) error {
 	// 成功：更新状态，重置 retry_count 用于轮询阶段
 	now = time.Now()
 	upstreamFields := map[string]interface{}{
-		"upstream_order_id": resp.OrderID,
-		"upstream_order_no": resp.OrderNo,
-		"upstream_amount":   resp.Amount,
-		"upstream_currency": resp.Currency,
-		"updated_at":        now,
+		"upstream_order_id":      resp.OrderID,
+		"upstream_order_no":      resp.OrderNo,
+		"upstream_amount":        resp.Amount,
+		"upstream_currency":      resp.Currency,
+		"upstream_exchange_rate": resp.ExchangeRate,
+		"updated_at":             now,
 	}
 	updates := maps.Clone(upstreamFields)
 	updates["error_message"] = ""

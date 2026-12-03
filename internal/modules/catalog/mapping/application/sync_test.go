@@ -13,6 +13,7 @@ import (
 	settingsintegration "github.com/dujiao-next/internal/modules/settings/schema/integration"
 	siteconnectiondomain "github.com/dujiao-next/internal/modules/siteconnection/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/money"
 	"github.com/dujiao-next/internal/upstream"
 
 	"github.com/shopspring/decimal"
@@ -103,6 +104,10 @@ func (r staticMappingRepo) Update(_ *mappingdomain.Mapping) error {
 }
 
 // recordingSKURepo 记录被写回的 SKU，用来断言价格没被动过。
+func (*recordingSKURepo) ListByProduct(uint, bool) ([]productdomain.ProductSKU, error) {
+	return nil, nil
+}
+
 type recordingSKURepo struct {
 	mappingcontract.SKURepository
 	updates []map[string]interface{}
@@ -244,6 +249,10 @@ func (a *parentCategoryAdapter) GetProduct(_ context.Context, _ uint) (*upstream
 }
 
 // creatingSKURepo 记录被创建的新 SKU。
+func (*creatingSKURepo) ListByProduct(uint, bool) ([]productdomain.ProductSKU, error) {
+	return nil, nil
+}
+
 type creatingSKURepo struct {
 	mappingcontract.SKURepository
 	created []*productdomain.ProductSKU
@@ -279,7 +288,7 @@ func (r *recordingSKUMappingRepo) Create(_ *mappingdomain.SKUMapping) error {
 	return nil
 }
 
-func TestSKUAvailabilitySyncDoesNotChangeLocalStatus(t *testing.T) {
+func TestSKUAvailabilitySyncUpdatesCostWithoutChangingLocalStatusOrPrice(t *testing.T) {
 	mapping := &mappingdomain.Mapping{ID: 1, ConnectionID: 2, LocalProductID: 10, UpstreamProductID: 20}
 	conn := &siteconnectiondomain.Connection{ID: 2, Status: constants.ConnectionStatusActive}
 	product := &upstream.UpstreamProduct{ID: 20, IsActive: true, SKUs: []upstream.UpstreamSKU{
@@ -301,6 +310,12 @@ func TestSKUAvailabilitySyncDoesNotChangeLocalStatus(t *testing.T) {
 		t.Fatal("both sync paths should refresh SKU metadata and upstream availability")
 	}
 	for _, fields := range skus.updates {
+		if cost, ok := fields["cost_price_amount"].(money.Amount); !ok || !cost.Equal(decimal.NewFromInt(12)) {
+			t.Fatalf("upstream sync did not update cost: %v", fields)
+		}
+		if _, updatesPrice := fields["price_amount"]; updatesPrice {
+			t.Fatal("cost-only sync overwrote the sale price")
+		}
 		if _, includesLocalStatus := fields["is_active"]; includesLocalStatus {
 			t.Fatal("supplier sync overwrote the local SKU toggle")
 		}

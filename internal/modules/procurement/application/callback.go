@@ -8,6 +8,8 @@ import (
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/logger"
 	procurementcontract "github.com/dujiao-next/internal/modules/procurement/contract"
+	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
+	"github.com/dujiao-next/internal/shared/money"
 )
 
 // HandleUpstreamCallback 处理上游回调通知
@@ -35,7 +37,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 
 	if s.orderLifecycle != nil && fulfillment != nil && fulfillment.Status == constants.OrderStatusPartiallyDelivered &&
 		(upstreamStatus == constants.OrderStatusPartiallyDelivered || upstreamStatus == "partially_refunded") {
-		if _, err := s.createUpstreamFulfillment(procOrder.LocalOrderID, fulfillment, now); err != nil {
+		if _, err := s.createUpstreamFulfillment(procOrder.LocalOrderID, fulfillment, nil, now); err != nil {
 			return err
 		}
 	}
@@ -50,7 +52,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 		delivered := true
 		if s.orderLifecycle != nil {
 			var err error
-			delivered, err = s.createUpstreamFulfillment(procOrder.LocalOrderID, fulfillment, now)
+			delivered, err = s.createUpstreamFulfillment(procOrder.LocalOrderID, fulfillment, confirmedProcurementCost(procOrder), now)
 			if err != nil {
 				logger.Warnw("procurement_create_fulfillment_failed",
 					"procurement_order_id", procOrder.ID,
@@ -187,8 +189,8 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 }
 
 // createUpstreamFulfillment 复核本地订单后写入上游交付记录并置为已交付；订单已退款/取消时返回 false
-func (s *Service) createUpstreamFulfillment(orderID uint, uf *procurementcontract.Fulfillment, now time.Time) (bool, error) {
-	written, err := s.orderLifecycle.DeliverUpstreamOrder(orderID, uf, now)
+func (s *Service) createUpstreamFulfillment(orderID uint, uf *procurementcontract.Fulfillment, actualCost *money.Amount, now time.Time) (bool, error) {
+	written, err := s.orderLifecycle.DeliverUpstreamOrder(orderID, uf, actualCost, now)
 	if err != nil || !written || uf == nil || uf.Status != constants.OrderStatusPartiallyDelivered {
 		return written, err
 	}
@@ -198,6 +200,26 @@ func (s *Service) createUpstreamFulfillment(orderID uint, uf *procurementcontrac
 	}
 	_, err = s.orderLifecycle.SyncParentStatus(*order.ParentID, now)
 	return written, err
+}
+
+// confirmedProcurementCost converts only a recorded upstream transaction amount.
+// A missing amount or historical exchange rate leaves the order estimate in use.
+func confirmedProcurementCost(order *procurementdomain.Order) *money.Amount {
+	upstreamCurrency := strings.TrimSpace(order.UpstreamCurrency)
+	localCurrency := strings.TrimSpace(order.Currency)
+	if (order.UpstreamOrderID == 0 && strings.TrimSpace(order.UpstreamOrderNo) == "") ||
+		upstreamCurrency == "" || localCurrency == "" || !order.UpstreamAmount.IsPositive() {
+		return nil
+	}
+	cost := order.UpstreamAmount.Decimal
+	if !strings.EqualFold(upstreamCurrency, localCurrency) {
+		if !order.UpstreamExchangeRate.IsPositive() {
+			return nil
+		}
+		cost = cost.Mul(order.UpstreamExchangeRate)
+	}
+	amount := money.FromDecimal(cost.Round(2))
+	return &amount
 }
 
 // isUpstreamTransitionAllowed 上游回调允许的采购单状态转换：

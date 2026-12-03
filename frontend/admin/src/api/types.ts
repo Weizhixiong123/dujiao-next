@@ -123,6 +123,7 @@ export interface AdminOrderItem {
   original_unit_price: number
   unit_price: number
   cost_price: number
+  actual_cost_amount?: string | number | null
   original_total_price: number
   total_price: number
   fulfillment_type: string

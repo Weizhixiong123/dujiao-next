@@ -10,16 +10,17 @@ import (
 
 // OrderItem 订单项表
 type OrderItem struct {
-	ID                           uint              `gorm:"primarykey" json:"id"`                                                   // 主键
-	OrderID                      uint              `gorm:"index;not null" json:"order_id"`                                         // 订单ID
-	ProductID                    uint              `gorm:"index;not null" json:"product_id"`                                       // 商品ID
-	SKUID                        uint              `gorm:"column:sku_id;index;not null;default:0" json:"sku_id"`                   // SKU ID
-	TitleJSON                    jsonmap.JSON      `gorm:"type:json;not null" json:"title"`                                        // 商品标题快照
-	SKUSnapshotJSON              jsonmap.JSON      `gorm:"type:json" json:"sku_snapshot"`                                          // SKU 快照（编码/规格）
-	Tags                         jsonslice.Strings `gorm:"type:json" json:"tags"`                                                  // 标签快照
-	OriginalUnitPrice            money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"original_unit_price"`       // 原始单价快照
-	UnitPrice                    money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"unit_price"`                // 单价
-	CostPrice                    money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"cost_price"`                // 成本价快照
+	ID                           uint              `gorm:"primarykey" json:"id"`                                             // 主键
+	OrderID                      uint              `gorm:"index;not null" json:"order_id"`                                   // 订单ID
+	ProductID                    uint              `gorm:"index;not null" json:"product_id"`                                 // 商品ID
+	SKUID                        uint              `gorm:"column:sku_id;index;not null;default:0" json:"sku_id"`             // SKU ID
+	TitleJSON                    jsonmap.JSON      `gorm:"type:json;not null" json:"title"`                                  // 商品标题快照
+	SKUSnapshotJSON              jsonmap.JSON      `gorm:"type:json" json:"sku_snapshot"`                                    // SKU 快照（编码/规格）
+	Tags                         jsonslice.Strings `gorm:"type:json" json:"tags"`                                            // 标签快照
+	OriginalUnitPrice            money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"original_unit_price"` // 原始单价快照
+	UnitPrice                    money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"unit_price"`          // 单价
+	CostPrice                    money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"cost_price"`          // 成本价快照
+	ActualCostAmount             *money.Amount     `gorm:"type:decimal(20,2)" json:"actual_cost_amount,omitempty"`
 	Quantity                     int               `gorm:"not null" json:"quantity"`                                               // 数量
 	OriginalTotalPrice           money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"original_total_price"`      // 原始小计快照
 	TotalPrice                   money.Amount      `gorm:"type:decimal(20,2);not null;default:0" json:"total_price"`               // 小计

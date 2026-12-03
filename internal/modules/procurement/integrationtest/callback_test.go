@@ -11,12 +11,22 @@ import (
 	procurementcontract "github.com/dujiao-next/internal/modules/procurement/contract"
 	procurementgormstore "github.com/dujiao-next/internal/modules/procurement/infrastructure/gormstore"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+
+	"github.com/shopspring/decimal"
 )
 
 func TestUpstreamPartialDeliveryDoesNotFinishOrderOrOverwriteNewerCards(t *testing.T) {
 	db := setupProcurementTestDB(t)
 	order := createProcTestOrder(t, db, "PROC-YOUKA-01", constants.OrderStatusFulfilling, constants.FulfillmentTypeUpstream)
 	proc := createTestProcurementOrder(t, db, 1, order.ID, order.OrderNo, constants.ProcurementStatusAccepted)
+	if err := db.Model(proc).Updates(map[string]interface{}{
+		"upstream_order_no": "supplier-01", "upstream_amount": "107.13", "upstream_currency": "CNY",
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&order.Items[0]).Update("cost_price", "109.00").Error; err != nil {
+		t.Fatal(err)
+	}
 	svc := newTestProcurementService(db, newTestSiteConnectionService(db, "test-key", t.TempDir()))
 
 	deliver := func(status, payload string, count int) {
@@ -28,12 +38,12 @@ func TestUpstreamPartialDeliveryDoesNotFinishOrderOrOverwriteNewerCards(t *testi
 			t.Fatal(err)
 		}
 	}
-	assertState := func(orderStatus, procStatus, payload string) {
+	assertState := func(orderStatus, procStatus, payload string, wantActualCost bool) {
 		t.Helper()
 		var storedOrder orderdomain.Order
 		var storedProc ProcurementOrder
 		var fulfillment fulfillmentdomain.Fulfillment
-		if err := db.First(&storedOrder, order.ID).Error; err != nil {
+		if err := db.Preload("Items").First(&storedOrder, order.ID).Error; err != nil {
 			t.Fatal(err)
 		}
 		if err := db.First(&storedProc, proc.ID).Error; err != nil {
@@ -42,16 +52,26 @@ func TestUpstreamPartialDeliveryDoesNotFinishOrderOrOverwriteNewerCards(t *testi
 		if err := db.Where("order_id = ?", order.ID).First(&fulfillment).Error; err != nil {
 			t.Fatal(err)
 		}
+		item := storedOrder.Items[0]
+		if !item.CostPrice.Equal(decimal.NewFromInt(109)) {
+			t.Fatalf("estimated unit cost changed: %s", item.CostPrice)
+		}
+		if wantActualCost && (item.ActualCostAmount == nil || !item.ActualCostAmount.Equal(decimal.RequireFromString("107.13"))) {
+			t.Fatalf("actual procurement total = %v", item.ActualCostAmount)
+		}
+		if !wantActualCost && item.ActualCostAmount != nil {
+			t.Fatalf("partial delivery recorded actual procurement cost: %v", item.ActualCostAmount)
+		}
 		if storedOrder.Status != orderStatus || storedProc.Status != procStatus || fulfillment.Payload != payload {
 			t.Fatalf("unexpected delivery state: order=%s procurement=%s payload=%s", storedOrder.Status, storedProc.Status, fulfillment.Payload)
 		}
 	}
 	deliver(constants.OrderStatusPartiallyDelivered, "a\nb", 2)
 	deliver(constants.OrderStatusPartiallyDelivered, "a", 1)
-	assertState(constants.OrderStatusPartiallyDelivered, constants.ProcurementStatusAccepted, "a\nb")
+	assertState(constants.OrderStatusPartiallyDelivered, constants.ProcurementStatusAccepted, "a\nb", false)
 	deliver("delivered", "a\nb\nc", 3)
 	deliver(constants.OrderStatusPartiallyDelivered, "a\nb", 2)
-	assertState(constants.OrderStatusCompleted, constants.ProcurementStatusFulfilled, "a\nb\nc")
+	assertState(constants.OrderStatusCompleted, constants.ProcurementStatusFulfilled, "a\nb\nc", true)
 }
 
 type procurementCallbackStatusFixture struct {

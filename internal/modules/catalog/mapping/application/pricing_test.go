@@ -1,7 +1,6 @@
 package application
 
 import (
-	"strconv"
 	"testing"
 
 	mappingcontract "github.com/dujiao-next/internal/modules/catalog/mapping/contract"
@@ -181,8 +180,9 @@ func (m *markupReapplyProducts) GetByID(id string) (*productdomain.Product, erro
 	return m.items[id], nil
 }
 
-func (m *markupReapplyProducts) Update(item *productdomain.Product) error {
-	m.items[strconv.FormatUint(uint64(item.ID), 10)] = item
+func (m *markupReapplyProducts) QuickUpdate(id string, fields map[string]interface{}) error {
+	m.items[id].PriceAmount = fields["price_amount"].(money.Amount)
+	m.items[id].CostPriceAmount = fields["cost_price_amount"].(money.Amount)
 	return nil
 }
 
