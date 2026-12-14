@@ -52,7 +52,7 @@ func DefaultDashboardSetting() DashboardSetting {
 
 // NormalizeDashboardSetting 将越界值恢复为既有默认值。
 func NormalizeDashboardSetting(setting DashboardSetting) DashboardSetting {
-	if setting.Alert.LowStockThreshold < 1 || setting.Alert.LowStockThreshold > 500 {
+	if setting.Alert.LowStockThreshold < 0 || setting.Alert.LowStockThreshold > 500 {
 		setting.Alert.LowStockThreshold = 5
 	}
 	if setting.Alert.OutOfStockProductsThreshold < 1 || setting.Alert.OutOfStockProductsThreshold > 10000 {

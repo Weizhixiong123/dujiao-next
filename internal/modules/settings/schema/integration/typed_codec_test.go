@@ -11,6 +11,19 @@ import (
 	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
+func TestDashboardLowStockThresholdAllowsZero(t *testing.T) {
+	defaults := settingsstorefront.DefaultDashboardSetting()
+	for input, want := range map[int64]int64{0: 0, 1: 1, 500: 500, -1: 5, 501: 5} {
+		setting := defaults
+		setting.Alert.LowStockThreshold = input
+		encoded := settingsstorefront.EncodeDashboardSetting(setting)
+		decoded := settingsstorefront.DecodeDashboardSetting(encoded, defaults)
+		if got := decoded.Alert.LowStockThreshold; got != want {
+			t.Errorf("low stock threshold %d round trip = %d, want %d", input, got, want)
+		}
+	}
+}
+
 func TestDashboardSettingCodecPreservesDefaultsAndAcceptedNumberShapes(t *testing.T) {
 	fallback := settingsstorefront.DefaultDashboardSetting()
 	decoded := settingsstorefront.DecodeDashboardSetting(jsonmap.JSON{

@@ -3500,7 +3500,7 @@ const messages = {
           alert: {
             title: '告警规则',
             lowStockThreshold: '低库存阈值（件）',
-            lowStockThresholdHint: '用于定义低库存商品数量统计标准',
+            lowStockThresholdHint: '范围 0–500。设为 0 时仅保留缺货告警，缺货商品告警阈值仍生效。',
             outOfStockThreshold: '缺货商品告警阈值（个）',
             outOfStockThresholdHint: '范围 1-10000，达到阈值时触发告警',
             pendingOrderThreshold: '待支付订单告警阈值（笔）',
@@ -8121,7 +8121,7 @@ const messages = {
           alert: {
             title: '告警規則',
             lowStockThreshold: '低庫存門檻（件）',
-            lowStockThresholdHint: '用於定義低庫存商品數量統計標準',
+            lowStockThresholdHint: '範圍 0–500。設為 0 時僅保留缺貨警示，缺貨商品警示門檻仍生效。',
             outOfStockThreshold: '缺貨商品告警門檻（個）',
             outOfStockThresholdHint: '範圍 1-10000，達到門檻時觸發告警',
             pendingOrderThreshold: '待支付訂單告警門檻（筆）',
@@ -12742,7 +12742,7 @@ const messages = {
           alert: {
             title: 'Alert Rules',
             lowStockThreshold: 'Low-stock threshold (units)',
-            lowStockThresholdHint: 'Defines the threshold used to classify low-stock products',
+            lowStockThresholdHint: 'Enter 0–500. Set to 0 for out-of-stock alerts only. The out-of-stock product count threshold still applies.',
             outOfStockThreshold: 'Out-of-stock alert threshold (products)',
             outOfStockThresholdHint: 'Range 1-10000, alert fires when threshold is reached',
             pendingOrderThreshold: 'Pending payment alert threshold (orders)',

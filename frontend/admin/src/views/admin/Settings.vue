@@ -547,7 +547,7 @@ const fetchSettings = async () => {
       const dashAlert = dashboard.alert as Record<string, unknown> | undefined
       const dashRanking = dashboard.ranking as Record<string, unknown> | undefined
       dashboardForm.accounting.refund_reverses_cost = dashAccounting?.refund_reverses_cost === true
-      dashboardForm.alert.low_stock_threshold = clampNumber(dashAlert?.low_stock_threshold, 1, 500, 5)
+      dashboardForm.alert.low_stock_threshold = clampNumber(dashAlert?.low_stock_threshold, 0, 500, 5)
       dashboardForm.alert.out_of_stock_products_threshold = clampNumber(dashAlert?.out_of_stock_products_threshold, 1, 10000, 1)
       dashboardForm.alert.pending_payment_orders_threshold = clampNumber(dashAlert?.pending_payment_orders_threshold, 1, 100000, 20)
       dashboardForm.alert.payments_failed_threshold = clampNumber(dashAlert?.payments_failed_threshold, 1, 100000, 10)
@@ -738,7 +738,7 @@ const saveDashboardSettings = async () => {
       refund_reverses_cost: dashboardForm.accounting.refund_reverses_cost === true,
     },
     alert: {
-      low_stock_threshold: clampNumber(dashboardForm.alert.low_stock_threshold, 1, 500, 5),
+      low_stock_threshold: clampNumber(dashboardForm.alert.low_stock_threshold, 0, 500, 5),
       out_of_stock_products_threshold: clampNumber(dashboardForm.alert.out_of_stock_products_threshold, 1, 10000, 1),
       pending_payment_orders_threshold: clampNumber(dashboardForm.alert.pending_payment_orders_threshold, 1, 100000, 20),
       payments_failed_threshold: clampNumber(dashboardForm.alert.payments_failed_threshold, 1, 100000, 10),
@@ -1542,7 +1542,7 @@ onMounted(() => {
             <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
               <div class="space-y-2">
                 <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.dashboard.alert.lowStockThreshold') }}</label>
-                <Input v-model.number="dashboardForm.alert.low_stock_threshold" type="number" min="1" max="500" />
+                <Input v-model.number="dashboardForm.alert.low_stock_threshold" type="number" min="0" max="500" />
                 <p class="text-xs text-muted-foreground">{{ t('admin.settings.dashboard.alert.lowStockThresholdHint') }}</p>
               </div>
               <div class="space-y-2">
